@@ -35,7 +35,9 @@ def build_kb_docs(settings: Settings) -> List[Document]:
         for idx, ex in enumerate(ds[split]):
             support = _norm_ws(ex.get("support") or "")
             if support:
-                all_rows.append({"qid": f"{split}-{idx}", "split": split, "support": support})
+                all_rows.append(
+                    {"qid": f"{split}-{idx}", "split": split, "support": support}
+                )
 
     # Gán support_id duy nhất giữ thứ tự xuất hiện
     seen_texts = {}
@@ -47,9 +49,15 @@ def build_kb_docs(settings: Settings) -> List[Document]:
             unique_texts.append(t)
 
     id_width = max(2, len(str(len(unique_texts))))
-    support2id = {t: f"Sciq_{i:0{id_width}d}" for i, t in enumerate(unique_texts, start=1)}
+    support2id = {
+        t: f"Sciq_{i:0{id_width}d}" for i, t in enumerate(unique_texts, start=1)
+    }
 
-    kb_splits = {"train", "validation", "test"} if settings.KB_MODE == "open" else {"train", "validation"}
+    kb_splits = (
+        {"train", "validation", "test"}
+        if settings.KB_MODE == "open"
+        else {"train", "validation"}
+    )
     added_ids = set()
     kb_items = []
     for row in all_rows:
@@ -76,7 +84,9 @@ def build_kb_docs(settings: Settings) -> List[Document]:
         else:
             pieces = [text]
         for j, piece in enumerate(pieces):
-            docs.append(Document(page_content=piece, metadata={"support_id": sid, "chunk": j}))
+            docs.append(
+                Document(page_content=piece, metadata={"support_id": sid, "chunk": j})
+            )
 
     logger.info(
         "KB mode=%s | %d support duy nhất -> %d chunk (số support bị chunk: %d)",
@@ -111,7 +121,11 @@ def load_jsonl(path: str) -> List[Document]:
             if not line:
                 continue
             obj = json.loads(line)
-            docs.append(Document(page_content=obj["page_content"], metadata=obj.get("metadata") or {}))
+            docs.append(
+                Document(
+                    page_content=obj["page_content"], metadata=obj.get("metadata") or {}
+                )
+            )
     logger.info("Đã nạp %d tài liệu KB từ %s", len(docs), path)
     return docs
 

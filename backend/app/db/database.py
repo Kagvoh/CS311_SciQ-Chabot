@@ -2,7 +2,6 @@
 
 import logging
 from pathlib import Path
-from typing import Optional
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -17,7 +16,7 @@ class Base(DeclarativeBase):
 
 
 _engine = None
-_SessionLocal: Optional[sessionmaker] = None
+_SessionLocal: sessionmaker | None = None
 
 
 def _ensure_engine():
