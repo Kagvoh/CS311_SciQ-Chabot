@@ -1,0 +1,80 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+        PRELOAD_MODELS: "1"
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      PORT: "8000"
+      DATABASE_URL: postgresql://sciq:sciq@db:5432/sciq
+      HF_HOME: /app/.cache/huggingface
+      KB_DOCS_PATH: /app/data/kb_docs.jsonl
+    volumes:
+      - hf_cache:/app/.cache/huggingface
+      - backend_data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ""
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sciq
+      POSTGRES_PASSWORD: sciq
+      POSTGRES_DB: sciq
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sciq -d sciq"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  # Chỉ bật khi muốn chạy Qdrant tự host trên server thay vì Qdrant Cloud:
+  # docker compose --profile local-qdrant up -d --build
+  qdrant:
+    image: qdrant/qdrant:latest
+    profiles: ["local-qdrant"]
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+volumes:
+  hf_cache:
+  backend_data:
+  pg_data:
+  qdrant_data:
