@@ -4,6 +4,8 @@
 
 ## 1. Kiến trúc hệ thống
 
+![Kiến trúc tổng thể & luồng xử lý vòng lặp Self-Reflective RAG + NLI](docs/architecture.jpg)
+
 ```mermaid
 flowchart LR
     U[Người dùng] --> FE[Frontend Next.js<br/>Vercel / Nginx]
@@ -41,6 +43,8 @@ flowchart LR
 CS311_SciQ Chatbot/
 ├── README.md
 ├── .gitignore
+├── docs/
+│   └── architecture.jpg
 ├── docker-compose.yml
 ├── docker-compose.gpu.yml
 ├── colab_deploy_pinggy.ipynb
