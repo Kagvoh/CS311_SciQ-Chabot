@@ -1,4 +1,8 @@
-const BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const BASE = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+
+const DEFAULT_HEADERS = {
+  "X-Pinggy-No-Screen": "true",
+};
 
 async function parseError(res) {
   try {
@@ -18,7 +22,10 @@ async function parseError(res) {
 
 export async function getHealth() {
   try {
-    const res = await fetch(`${BASE}/api/health`, { cache: "no-store" });
+    const res = await fetch(`${BASE}/api/health`, {
+      cache: "no-store",
+      headers: DEFAULT_HEADERS,
+    });
     if (!res.ok) {
       return { status: "error", error: await parseError(res), model: "" };
     }
@@ -48,7 +55,10 @@ export async function sendChat({ question, options = null, lang = "auto", sessio
   try {
     res = await fetch(`${BASE}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        ...DEFAULT_HEADERS,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(payload),
     });
   } catch {
@@ -66,7 +76,7 @@ export async function getHistory(sessionId, limit = 50) {
   try {
     const res = await fetch(
       `${BASE}/api/history/${encodeURIComponent(sessionId)}?limit=${limit}`,
-      { cache: "no-store" }
+      { cache: "no-store", headers: DEFAULT_HEADERS }
     );
     if (!res.ok) return [];
     return await res.json();
