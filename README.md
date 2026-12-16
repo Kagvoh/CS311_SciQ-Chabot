@@ -1,13 +1,13 @@
 # SciQ RAG Chatbot Web
 
-Ứng dụng web hỏi đáp khoa học dựa trên bộ dữ liệu **SciQ**, kết hợp **Hybrid RAG (Qdrant + BM25 → RRF → Cross-Encoder Reranker)**, **Gemini API** và **vòng lặp tự hiệu chỉnh NLI (Self-Reflection Loop)**. Dự án hỗ trợ triển khai linh hoạt với **Frontend trên Vercel + Backend qua Cloudflare Tunnel** (hoặc **Hugging Face Spaces 16 GB RAM**, **VPS/Server GPU bằng Docker Compose**).
+Ứng dụng web hỏi đáp khoa học dựa trên bộ dữ liệu **SciQ**, kết hợp **Hybrid RAG (Qdrant + BM25 → RRF → Cross-Encoder Reranker)**, **Gemini API** và **vòng lặp tự hiệu chỉnh NLI (Self-Reflection Loop)**. Dự án hỗ trợ triển khai theo 2 hướng: **Phương án A (Triển khai demo)** với **Vercel + Google Colab (GPU T4) + Pinggy**, và **Phương án B (Triển khai lâu dài)** với **VPS/Server GPU bằng Docker Compose + Nginx**.
 
 ## 1. Kiến trúc hệ thống
 
 ```mermaid
 flowchart LR
     U[Người dùng] --> FE[Frontend Next.js<br/>Vercel / Nginx]
-    FE -->|POST /api/chat| BE[Backend FastAPI<br/>Cloudflare Tunnel / HF Spaces / Docker]
+    FE -->|POST /api/chat| BE[Backend FastAPI<br/>Colab + Pinggy / Docker]
     BE --> RET[Hybrid Retriever<br/>Qdrant Dense + BM25 + RRF]
     RET --> RR[Reranker<br/>bge-reranker-v2-m3]
     RR --> LLM[Gemini API<br/>gemini-3.5-flash-lite]
@@ -33,7 +33,7 @@ flowchart LR
 | Backend | FastAPI + Uvicorn + SQLAlchemy 2 |
 | Cơ sở dữ liệu lịch sử | PostgreSQL (tự động hỗ trợ cả `postgres://` và `postgresql://`) / SQLite khi dev |
 | Frontend | Next.js 14 (React 18, CSS thuần) |
-| Triển khai | Vercel (FE) + Cloudflare Tunnel / Hugging Face Spaces (BE), hoặc VPS/Server GPU với Docker Compose + Nginx |
+| Triển khai | **Demo:** Vercel (FE) + Google Colab GPU & Pinggy (BE) · **Lâu dài:** VPS/Server GPU với Docker Compose + Nginx |
 
 ## 3. Cấu trúc thư mục
 
@@ -43,6 +43,7 @@ CS311_SciQ Chatbot/
 ├── .gitignore
 ├── docker-compose.yml
 ├── docker-compose.gpu.yml
+├── colab_deploy_pinggy.ipynb
 ├── scienceqa-chatbot.ipynb
 ├── nginx/
 │   └── nginx.conf
@@ -82,61 +83,47 @@ CS311_SciQ Chatbot/
 
 ## 4. Hướng dẫn triển khai lên server
 
-### Bước A — Tạo Qdrant Cloud và build index 1 lần
+### Phương án A — Triển khai demo (Google Colab GPU + Pinggy + Vercel)
+
+Phù hợp nhất cho các buổi demo trực tiếp: tận dụng **GPU T4 miễn phí** của Google Colab (~3–6 giây/câu) và host Frontend miễn phí trên **Vercel**.
+
+#### Bước 1 — Tạo Qdrant Cloud và build index 1 lần
 
 1. Tạo cluster miễn phí tại [Qdrant Cloud](https://cloud.qdrant.io/), lấy **`QDRANT_URL`** và **`QDRANT_API_KEY`**.
-2. Đẩy dữ liệu SciQ lên Qdrant (chỉ cần làm **một lần**):
-   - **Cách 1 (Khuyến nghị — nhanh nhất, dùng GPU Kaggle):** Mở `scienceqa-chatbot.ipynb` trên Kaggle (2×T4 GPU), thêm Kaggle Secrets gồm `GEMINI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY` rồi chạy các mục 0 → 2.7. Khi xong, collection `Sciq_kb` đã có sẵn trên Qdrant Cloud (và nếu chạy mục 9 sẽ xuất thêm `kb_docs.jsonl`).
-   - **Cách 2 (Chạy script backend):** Điền `QDRANT_URL` và `QDRANT_API_KEY` vào `backend/.env`, sau đó chạy:
-     ```bash
-     cd backend
-     python scripts/build_index.py
-     ```
-     (Thêm `--recreate` nếu muốn xóa và dựng lại collection từ đầu.)
+2. Điền `QDRANT_URL` và `QDRANT_API_KEY` vào `backend/.env`, sau đó chạy script dựng chỉ mục (chỉ cần làm **một lần**):
+   ```bash
+   cd backend
+   python scripts/build_index.py
+   ```
+   *(Thêm `--recreate` nếu muốn xóa và dựng lại collection từ đầu.)*
 
 > Khi server khởi động, nếu chưa có file `data/kb_docs.jsonl`, backend sẽ tự động đọc payload từ Qdrant Cloud để dựng chỉ mục BM25 và lưu cache cục bộ.
 
----
+#### Bước 2 — Chạy Backend trên Google Colab (GPU T4) + Pinggy
 
-### Bước B — Mở Backend công khai bằng Cloudflare Tunnel (chạy trên máy cá nhân)
+1. Mở file `colab_deploy_pinggy.ipynb` trên Google Colab (hoặc VS Code + Colab Extension) và chọn runtime **T4 GPU**.
+2. Chạy lần lượt **Cell 1 → Cell 4**:
+   - **Cell 1:** Tự động `git clone` / `git pull` repo và cài thư viện (giữ nguyên PyTorch CUDA của Colab) + `pinggy`.
+   - **Cell 2:** Nhập `GEMINI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY` (qua Colab Secrets hoặc ô nhập ẩn) để tạo `backend/.env`.
+   - **Cell 3:** Khởi động `uvicorn` ở cổng `8000` và chờ nạp 3 mô hình lên GPU cho đến khi báo `BACKEND SẴN SÀNG`.
+   - **Cell 4:** Mở đường hầm HTTPS công khai bằng Pinggy và in ra **`PUBLIC_URL`** (dạng `https://xxxx.free.pinggy.net`).
 
-Phù hợp nhất khi demo trực tiếp (tận dụng tốc độ CPU nhiều nhân / GPU của máy cá nhân, không bị giới hạn RAM hay timeout build):
-
-1. Khởi động Backend cục bộ (xem mục 5 bên dưới) ở cổng `8000` và kiểm tra `http://localhost:8000/api/health` trả `"status": "ready"`.
-2. Cài đặt **Cloudflare Tunnel (`cloudflared`)** trên Windows (chỉ làm 1 lần):
-   ```powershell
-   winget install --id Cloudflare.cloudflared
-   ```
-3. Mở terminal mới và tạo đường hầm HTTPS công khai trỏ tới cổng `8000`:
-   ```powershell
-   cloudflared tunnel --url http://localhost:8000
-   ```
-4. Copy URL HTTPS hiện ra trên terminal (dạng `https://ten-ngau-nhien.trycloudflare.com`) và kiểm tra nhanh bằng cách mở `https://ten-ngau-nhien.trycloudflare.com/api/health` trên trình duyệt.
-
-> **Phương án thay thế chạy 24/7 (tắt máy cá nhân vẫn chạy):**
-> - **Hugging Face Spaces (Docker SDK, 16 GB RAM miễn phí):** Tạo Space kiểu Docker, đẩy nội dung thư mục `backend` lên, đặt biến `PORT=7860` cùng các Secrets `GEMINI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, `ALLOWED_ORIGINS`.
-> - **VPS / Server GPU (Phương án D bên dưới):** Nếu dùng server có GPU (như đề xuất trong `RAG_SciQ.pdf`), tốc độ phản hồi nhanh hơn CPU gấp 5–10 lần.
-
----
-
-### Bước C — Deploy Frontend lên Vercel
+#### Bước 3 — Deploy Frontend lên Vercel
 
 1. Đẩy thư mục dự án lên GitHub.
 2. Vào [Vercel](https://vercel.com/) → **Add New Project** → chọn repository GitHub.
 3. Đặt **Root Directory** là `frontend` (Framework Preset: Next.js).
 4. Thêm biến môi trường:
-   - `NEXT_PUBLIC_API_URL=https://<ten-ngau-nhien>.trycloudflare.com` (không có dấu `/` ở cuối).
-5. Nhấn **Deploy**.
-6. Quay lại `backend/.env`, cập nhật `ALLOWED_ORIGINS=https://<ten-app>.vercel.app` (hoặc giữ `*` khi đang demo) rồi khởi động lại backend để bảo mật CORS.
+   - `NEXT_PUBLIC_API_URL=https://xxxx.free.pinggy.net` *(không có dấu `/` ở cuối)*.
+5. Nhấn **Deploy**. *(Frontend đã tích hợp sẵn server-side proxy tại `frontend/app/api/[...path]/route.js` tự gửi header `X-Pinggy-No-Screen: true` nên không bị lỗi CORS hay trang cảnh báo của Pinggy.)*
 
-> **Lưu ý khi dùng Cloudflare Quick Tunnel (`trycloudflare.com`):**
-> - Máy cá nhân phải bật và giữ 2 terminal (`uvicorn` + `cloudflared`) chạy trong lúc demo.
-> - Mỗi lần tắt/mở lại `cloudflared`, URL sẽ đổi mới → cần cập nhật lại `NEXT_PUBLIC_API_URL` trên Vercel rồi bấm **Redeploy**.
-> - Cloudflare có giới hạn timeout **100 giây/request**. Nếu máy chạy CPU không có GPU và câu 2 vòng hay tiệm cận 90–100s, nên đặt tạm `K_DENSE=12`, `K_BM25=12`, `EXPAND_K_PER_ITER=5` trong `backend/.env`.
+> **Lưu ý khi dùng Phương án A (Demo):**
+> - Pinggy bản miễn phí giữ mỗi tunnel tối đa **60 phút**; khi hết giờ chỉ cần chạy lại **Cell 4** để lấy URL mới, cập nhật `NEXT_PUBLIC_API_URL` trên Vercel rồi bấm **Redeploy**.
+> - Phiên Google Colab cần giữ ở trạng thái **Running** trong suốt buổi demo.
 
 ---
 
-### Phương án D — Chạy cả Frontend + Backend trên 1 Server / VPS (Docker Compose)
+### Phương án B — Triển khai lâu dài (Chạy cả Frontend + Backend trên 1 Server / VPS với Docker Compose)
 
 Phù hợp nhất khi bạn thuê 1 VPS (tối thiểu 8–12 GB RAM) hoặc **Server GPU NVIDIA** (theo lưu ý trong `RAG_SciQ.pdf` để giảm độ trễ mạng giữa FE và BE):
 
@@ -224,7 +211,8 @@ curl -X POST https://<backend-host>/api/chat \
 ## 7. Xử lý sự cố thường gặp
 
 - **API trả về `503 Service Unavailable` ngay khi vừa khởi động:** Backend mở cổng trước rồi mới tải 3 mô hình ở nền. Chờ 1–3 phút hoặc theo dõi `GET /api/health` cho đến khi `status == "ready"`.
-- **Lỗi CORS trên trình duyệt:** Kiểm tra `ALLOWED_ORIGINS` trên backend có khớp chính xác giao thức và domain của Vercel (không có dấu `/` cuối) hay không.
+- **API trả về `500 Internal Server Error` (*"Đã xảy ra lỗi trong quá trình suy luận. Vui lòng thử lại sau."*):** Kiểm tra log backend (trên Colab chạy `!tail -n 60 /content/backend.log`) để xem traceback cụ thể; thường do hết hạn mức (quota) ngày/phút của Gemini API, thiếu VRAM (`CUDA Out of Memory` khi chạy trùng 2 tiến trình), hoặc rớt mạng tới Qdrant Cloud.
+- **Lỗi CORS / không gọi được Pinggy từ Vercel:** Frontend đã dùng server-side proxy tại `frontend/app/api/[...path]/route.js` kèm header `X-Pinggy-No-Screen: true`; nếu vẫn lỗi, kiểm tra `NEXT_PUBLIC_API_URL` (không có khoảng trắng hay dấu `/` ở cuối), chắc chắn đã **Redeploy** Vercel sau khi đổi URL Pinggy, và kiểm tra `ALLOWED_ORIGINS` trên backend.
 - **Lỗi Gemini model không tồn tại:** Đổi biến `GEMINI_MODEL` (ví dụ `gemini-3.5-flash` hoặc model mới hơn mà API key của bạn được cấp quyền).
 - **Lỗi kết nối PostgreSQL dạng `postgres://`:** Backend tự động chuyển `postgres://` sang `postgresql://` cho SQLAlchemy 2; nếu vẫn lỗi hãy kiểm tra firewall hoặc SSL của DB.
 
