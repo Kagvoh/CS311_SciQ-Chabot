@@ -6,23 +6,7 @@
 
 ![Kiến trúc tổng thể & luồng xử lý vòng lặp Self-Reflective RAG + NLI](docs/Architecture.jpg)
 
-```mermaid
-flowchart LR
-    U[Người dùng] --> FE[Frontend Next.js<br/>Vercel / Nginx]
-    FE -->|POST /api/chat| BE[Backend FastAPI<br/>Colab + Pinggy / Docker]
-    BE --> RET[Hybrid Retriever<br/>Qdrant Dense + BM25 + RRF]
-    RET --> RR[Reranker<br/>bge-reranker-v2-m3]
-    RR --> LLM[Gemini API<br/>gemini-3.5-flash-lite]
-    LLM --> NLI[NLI Verifier<br/>nli-deberta-v3-base]
-    NLI -->|Entailment| ANS[Trả lời + Support]
-    NLI -->|Chưa đạt & còn vòng| RW[Viết lại truy vấn]
-    RW --> RET
-    NLI -->|Hết 2 vòng| REF[Từ chối trả lời]
-    BE --> DB[(PostgreSQL / SQLite<br/>Lịch sử chat)]
-    RET <--> QD[(Qdrant Cloud)]
-```
-
-## 2. Công cụ & mô hình sử dụng (theo `RAG_SciQ.pdf`)
+## 2. Công cụ & mô hình sử dụng.
 
 | Thành phần | Công cụ / Mô hình |
 |---|---|
@@ -44,7 +28,8 @@ CS311_SciQ Chatbot/
 ├── README.md
 ├── .gitignore
 ├── docs/
-│   └── architecture.jpg
+│   |── Architecture.jpg
+|   |── System_Design.png
 ├── docker-compose.yml
 ├── docker-compose.gpu.yml
 ├── colab_deploy_pinggy.ipynb
