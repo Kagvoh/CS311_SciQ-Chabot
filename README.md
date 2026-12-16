@@ -76,6 +76,8 @@ CS311_SciQ Chatbot/
 
 Phù hợp nhất cho các buổi demo trực tiếp: tận dụng **GPU T4 miễn phí** của Google Colab (~3–6 giây/câu) và host Frontend miễn phí trên **Vercel**.
 
+![Kiến trúc hệ thống triển khai demo — Vercel + Colab GPU + Pinggy](docs/System_Design.png)
+
 #### Bước 1 — Tạo Qdrant Cloud và build index 1 lần
 
 1. Tạo cluster miễn phí tại [Qdrant Cloud](https://cloud.qdrant.io/), lấy **`QDRANT_URL`** và **`QDRANT_API_KEY`**.
