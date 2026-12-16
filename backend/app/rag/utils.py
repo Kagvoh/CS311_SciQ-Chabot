@@ -44,6 +44,28 @@ def is_insufficient_evidence_text(text: str) -> bool:
     return bool(_MISSING_EVIDENCE_RE.search(cleaned))
 
 
+_META_ATTR_PREFIX_RE = re.compile(
+    r"^\s*(?:according\s+to|based\s+on|as\s+(?:stated|mentioned|described|noted|shown)\s+in|in)\s+"
+    r"the\s+(?:provided\s+|given\s+)?(?:context|passages?|text)(?:\s+\[\d+\])?\s*,\s*",
+    re.IGNORECASE,
+)
+
+_META_ATTR_SUFFIX_RE = re.compile(
+    r",?\s*(?:according\s+to|based\s+on|as\s+(?:stated|mentioned|described|noted|shown)\s+in)\s+"
+    r"the\s+(?:provided\s+|given\s+)?(?:context|passages?|text)(?:\s+\[\d+\])?(?=\s*[.!?]?\s*$)",
+    re.IGNORECASE,
+)
+
+
+def strip_meta_attribution(claim: str) -> str:
+    """Loại bỏ cụm dẫn nguồn dư thừa ('according to the text', 'as stated in the text') trước khi chấm NLI."""
+    cleaned = (claim or "").strip()
+    cleaned = _META_ATTR_PREFIX_RE.sub("", cleaned)
+    cleaned = _META_ATTR_SUFFIX_RE.sub("", cleaned)
+    cleaned = re.sub(r"\s+([,.!?])", r"\1", cleaned).strip()
+    return cleaned or (claim or "").strip()
+
+
 @lru_cache(maxsize=1)
 def _get_stop_words() -> frozenset:
     try:

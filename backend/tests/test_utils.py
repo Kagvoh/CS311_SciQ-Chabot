@@ -10,6 +10,7 @@ from app.rag.utils import (
     parse_output,
     rrf_fuse,
     split_claims,
+    strip_meta_attribution,
 )
 
 
@@ -93,3 +94,24 @@ def test_parse_output_mc_allows_scientific_negation():
     assert res["unknown"] is False
     assert res["answer"] == "A"
     assert "Prokaryotic cells" in res["explanation"]
+
+
+def test_strip_meta_attribution():
+    assert (
+        strip_meta_attribution(
+            "Nitrogen gas makes up 78 percent of Earth's atmosphere according to the provided text."
+        )
+        == "Nitrogen gas makes up 78 percent of Earth's atmosphere."
+    )
+    assert (
+        strip_meta_attribution(
+            "Nitrogen gas makes up 78 percent of Earth’s atmosphere, as stated in the text."
+        )
+        == "Nitrogen gas makes up 78 percent of Earth’s atmosphere."
+    )
+    assert (
+        strip_meta_attribution(
+            "According to the context, water boils at 100 degrees Celsius."
+        )
+        == "water boils at 100 degrees Celsius."
+    )
