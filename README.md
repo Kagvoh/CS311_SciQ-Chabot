@@ -125,7 +125,7 @@ Phù hợp nhất cho các buổi demo trực tiếp: tận dụng **GPU T4 mi�
 
 ### Phương án B — Triển khai lâu dài (Chạy cả Frontend + Backend trên 1 Server / VPS với Docker Compose)
 
-Phù hợp nhất khi bạn thuê 1 VPS (tối thiểu 8–12 GB RAM) hoặc **Server GPU NVIDIA** (theo lưu ý trong `RAG_SciQ.pdf` để giảm độ trễ mạng giữa FE và BE):
+Phù hợp nhất khi bạn thuê 1 VPS (tối thiểu 8–12 GB RAM) hoặc **Server GPU NVIDIA** (Chỉ khi cần triển khai lâu dài và đủ kinh phí):
 
 ```bash
 cp backend/.env.example backend/.env
