@@ -4,7 +4,7 @@
 
 ## 1. Kiến trúc hệ thống
 
-![Kiến trúc tổng thể & luồng xử lý vòng lặp Self-Reflective RAG + NLI](docs/architecture.jpg)
+![Kiến trúc tổng thể & luồng xử lý vòng lặp Self-Reflective RAG + NLI](docs/Architecture.jpg)
 
 ```mermaid
 flowchart LR
