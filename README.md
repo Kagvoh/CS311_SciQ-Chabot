@@ -21,10 +21,16 @@
 | Frontend | Next.js 14 (React 18, CSS thuần) |
 | Triển khai | **Demo:** Vercel (FE) + Google Colab GPU & Pinggy (BE) · **Lâu dài:** VPS/Server GPU với Docker Compose + Nginx |
 
+Hệ thống sử dụng các mô hình ngôn ngữ tiền huấn luyện sau (tải trực tiếp từ Hugging Face Hub):
+
+* **Embedding Model:** [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3)
+* **Reranker Model:** [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3)
+* **NLI Verifier:** [cross-encoder/nli-deberta-v3-base](https://huggingface.co/cross-encoder/nli-deberta-v3-base)
+
 ## 3. Cấu trúc thư mục
 
 ```text
-CS311_SciQ Chatbot/
+CS311_SciQ_Chatbot/
 ├── README.md
 ├── .gitignore
 ├── docs/
@@ -209,7 +215,19 @@ curl -X POST https://<backend-host>/api/chat \
 
 ---
 
-## 8. Giấy phép dữ liệu & Trích dẫn
+## 8. Link Google Drive (Notebook thực nghiệm, Kết quả & Qdrant Key)
+
+* **Google Drive tổng hợp của nhóm:** [https://drive.google.com/drive/folders/15b_GgTf0owpubYhCWorOhFrXvvHWAeg2?usp=sharing](https://drive.google.com/drive/folders/15b_GgTf0owpubYhCWorOhFrXvvHWAeg2?usp=sharing)
+
+Thư mục Drive lưu trữ đầy đủ: **file kết quả thực nghiệm (`Benchmark_Results`)**, **file notebook chạy thực nghiệm (`scienceqa-chatbot.ipynb`)** và **thông tin Qdrant URL / Key của nhóm** (dành cho trường hợp muốn tái sử dụng vector index có sẵn của nhóm mà không cần chạy lại từ đầu).
+
+* **Về file notebook thực nghiệm (`scienceqa-chatbot.ipynb`):** Đây là file dùng để **chạy thực nghiệm** — khi bắt đầu giải quyết bài toán, nhóm xây dựng và đánh giá từng module trực tiếp trên file notebook trước; sau khi hoàn tất thực nghiệm và chốt kết quả mới tách thành các module độc lập để xây dựng hệ thống web.
+* **Quyền truy cập Qdrant Key:** Vì thư mục Drive có chứa **Qdrant API Key** của nhóm nên được thiết lập giới hạn **dưới quyền Admin**. Nếu cần lấy key để tái sử dụng, vui lòng gửi yêu cầu cấp quyền truy cập (*Request access*) từ Admin.
+* **Tái sử dụng `kb_docs.jsonl` (không cần chạy lại `build_index.py`):** Nếu sử dụng file notebook để kiểm thử benchmark và đã build vector index lên **Qdrant Cloud** (hoặc tái sử dụng Qdrant Cloud của nhóm), bạn **không cần chạy lại** script `scripts/build_index.py` — chỉ cần lấy file `kb_docs.jsonl` trong thư mục `Benchmark_Results` đặt vào `backend/data/kb_docs.jsonl` là hệ thống có thể khởi chạy ngay.
+
+---
+
+## 9. Giấy phép dữ liệu & Trích dẫn
 
 Bộ dữ liệu **SciQ** (Welbl, Liu, Gardner, 2017 — *Crowdsourcing Multiple Choice Science Questions*, arXiv:1707.06209) được phát hành theo giấy phép **CC BY-NC 3.0** (chỉ sử dụng cho mục đích phi thương mại / nghiên cứu / học thuật).
 

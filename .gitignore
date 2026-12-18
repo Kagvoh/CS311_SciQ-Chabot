@@ -20,7 +20,7 @@ node_modules/
 out/
 npm-debug.log*
 
-# Kết quả thực nghiệm & notebook (không đẩy lên Git)
+# Kết quả thực nghiệm & notebook (không đẩy lên Git) đặt trong google_drive
 Benchmark_Results/
 scienceqa-chatbot.ipynb
 
