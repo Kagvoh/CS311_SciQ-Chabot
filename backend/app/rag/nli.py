@@ -7,7 +7,7 @@ import torch
 from langchain_core.documents import Document
 
 from app.config import Settings
-from app.rag.utils import is_insufficient_evidence_text, split_claims, strip_meta_attribution
+from app.rag.utils import is_insufficient_evidence_text, split_claims
 
 NO_ANSWER: Dict[str, Any] = {
     "supported": False,
@@ -71,9 +71,8 @@ class NLIVerifier:
         if not claims or not evidence:
             return dict(NO_ANSWER)
 
-        nli_claims = [strip_meta_attribution(c) for c in claims]
-        prem = [d.page_content for _ in nli_claims for d in evidence]
-        hyp = [c for c in nli_claims for _ in evidence]
+        prem = [d.page_content for _ in claims for d in evidence]
+        hyp = [c for c in claims for _ in evidence]
         probs = self.nli_probs(prem, hyp).reshape(len(claims), len(evidence), -1)
 
         details = []
